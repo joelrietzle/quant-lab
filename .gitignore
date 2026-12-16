@@ -4,3 +4,8 @@ __pycache__/
 .venv/
 .env*
 .ruff_cache/
+*.sqlite*
+*.anchor*
+/report.html
+
+node_modules/

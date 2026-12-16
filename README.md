@@ -1,18 +1,48 @@
-# Quant Lab · what changed in the forecast?
+# Quant Lab · point-in-time financial research
 
-**A company raises its annual revenue guidance. Does it expect stronger sales for the rest of the year?** A strong quarter can explain the entire increase. This project tests what can be inferred from the reported ranges and what would require an assumption.
+**What could an analyst have known at a specific second?** This offline research toolkit separates publication from receipt, checks financial statements and replays corrections without rewriting earlier decisions. It uses Python, SQLite and five Rust command-line tools. All public inputs are fictional.
 
-This is the standalone disclosure-analysis component of my quantitative research workspace. Rust does interval arithmetic; Python independently checks all endpoint combinations and tests whether evidence arrived before a cutoff. Everything here runs on synthetic data. There are no market feeds, trading strategies, broker integrations or external dependencies.
+![Quant Lab replay showing revision intervals, superseded evidence and a receipt-time journal](docs/replay.png)
+
+## Replay a minute of disclosures
+
+Requirements: stable Rust with Cargo (2024 edition) and Python 3.10+ with `sqlite3`. The core demos need no network, API keys, pip packages or third-party Rust crates. Run from the repository root:
+
+```sh
+python3 research.py --html > report.html   # open the generated file in a browser
+python3 research.py --at 36               # inspect the earlier snapshot as JSON
+python3 research.py --at 60               # see the effect of the amendment
+```
+
+The interactive report contains four precomputed views. All calculations run locally before the browser opens.
+
+| Cutoff | Evidence available by then |
+| --- | --- |
+| +15s | **Alder** raised both annual endpoints, but its remaining-year revision still crosses zero. **Birch** has strictly higher bounds. |
+| +36s | **Cedar** arrived at +28s despite a +6s publication timestamp. Sales rose 9.09%, but fell 9.09% excluding a milestone. **Dogwood** has a reliability notice that takes priority over its results cue. |
+| +51s | A **Birch** amendment puts the original observation under review. Its old result remains visible in gray. Return to +36s to see the unchanged earlier view. |
+| +60s | **Elm** has a negative revision even under the rounding sensitivity. |
+
+`CHECKED` means the relevant calculation ran. It does not imply a reliable forecast, a market surprise or an investment recommendation. The input is [six structured events](fixtures/disclosures.jsonl), not a natural-language document parser.
+
+### How the replay works
+
+- [Python orchestrator](research.py) checks event identity, schema, chronology and amendment references. Snapshots filter by **receipt ≤ cutoff**, never by a filing date alone.
+- [SQLite journal](journal.py) rejects changed duplicates, clock reversals and edits. It verifies a hash chain and a separate tip file on reopen. Failed ingestion rolls back both SQLite and the live view.
+- Rust [filing cues](src/bin/filing.rs) distinguish results, amendments and reliability notices. [Claim comparison](src/bin/claims.rs) checks that the two ranges refer to the same basis. [Quarter reconciliation](src/bin/reconcile.rs) checks that components sum to the statement total before calculating changes in basis points.
+- [Interval arithmetic](src/bin/envelope.rs) and [revision analysis](src/bin/revision.rs) quantify which directions can actually be supported. The [Python oracle](oracle.py) checks endpoint combinations separately.
+
+To persist the demonstration, pass `--journal demo.sqlite` on successive runs. It stores the complete synthetic stream; `--at` controls only the reported view. Otherwise each invocation uses a temporary database. This is a **single-writer** research example. Keep the `.sqlite` and `.sqlite.anchor` together. They are separate writes: an interruption can leave an inconsistent pair, which the reader rejects. A local digest is not a trusted external clock or a defense against replacing both files.
 
 ## Run the examples
-
-Use stable Rust (2024 edition), Cargo and Python 3.10+ from the repository root. No package installation or API keys are needed beyond these tools.
 
 ```sh
 python3 replay.py             # builds both Rust tools offline and prints JSON
 cargo test --locked --offline
 python3 -m unittest -v
 ```
+
+**A company raises its annual revenue guidance. Does it expect stronger sales for the rest of the year?** A strong quarter can explain the entire increase.
 
 ## 1. A higher annual forecast can hide a weaker quarter
 
@@ -52,6 +82,8 @@ The [timing check](eligibility.py) requires a matching period, units, instrument
 
 The fixture hashes detect changes against an expected digest. They cannot establish an external timestamp, data license, or market expectation. The synthetic timing exercise is separate from the two financial examples.
 
-## Next experiment
+## Verification and next experiment
 
-Test restated historical quarters against the original publication timeline. A restatement should update the current view without silently changing what was knowable at an earlier cutoff.
+[Replay tests](test_journal.py) cover duplicate ingestion, batch rollback, backdated arrivals, broken chains, stale anchors and superseded results. To run the optional browser smoke test, first generate `report.html`, then install Playwright locally (`npm install --no-save --package-lock=false playwright` and `npx playwright install chromium`) and run `node browser.cjs`. It checks all four cutoffs and viewport overflow at four widths.
+
+Next: compare two plausible treatments of a restatement that changes the fiscal basis. The current example holds the amended observation for review. A follow-up should explain whether the revised series can be compared at all, while preserving the original snapshot.

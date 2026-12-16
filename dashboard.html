@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"
+    />
+    <title>Quant Lab · Disclosure replay</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #e5edf6;
+        background: #0d1521;
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        max-width: 1160px;
+        margin: auto;
+        padding: 24px 36px;
+      }
+      header,
+      .title,
+      .scale,
+      nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .mast {
+        padding-bottom: 15px;
+        border-bottom: 1px solid #2e3b4e;
+      }
+      .mast b {
+        font-size: 20px;
+        letter-spacing: -0.7px;
+      }
+      em {
+        color: #5ce2bc;
+        font-style: normal;
+      }
+      small,
+      th,
+      .tag,
+      .stats,
+      nav {
+        font:
+          600 11px/1.5 ui-monospace,
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 1.2px;
+        color: #a6bad2;
+      }
+      .title {
+        margin: 23px 0 18px;
+      }
+      h1 {
+        font-size: clamp(28px, 4vw, 42px);
+        line-height: 1.15;
+        letter-spacing: -1.6px;
+        margin: 0;
+      }
+      button {
+        border: 1px solid #384862;
+        color: #c5d5eb;
+        border-radius: 6px;
+        cursor: pointer;
+        background: #162236;
+        padding: 9px 14px;
+        font: 600 14px monospace;
+      }
+      button[aria-pressed="true"] {
+        color: #102d2b;
+        background: #67e2c1;
+        border-color: #67e2c1;
+      }
+      button:hover {
+        border-color: white;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+      }
+      .stats div,
+      section {
+        background: #152132;
+        border: 1px solid #2d3d51;
+        border-radius: 12px;
+        padding: 14px 21px;
+      }
+      .stats b {
+        display: block;
+        color: white;
+        font:
+          500 30px/1.35 ui-monospace,
+          monospace;
+      }
+      .stats div:nth-child(2) b {
+        color: #6be0c3;
+      }
+      .stats div:nth-child(3) b {
+        color: #ffbc83;
+      }
+      section {
+        margin-top: 14px;
+      }
+      h2 {
+        font-size: 17px;
+        margin: 0;
+        letter-spacing: -0.2px;
+      }
+      section header {
+        margin-bottom: 13px;
+      }
+      .band {
+        display: grid;
+        grid-template-columns: 105px 1fr 160px;
+        gap: 12px;
+        font:
+          13px ui-monospace,
+          monospace;
+        align-items: center;
+        min-height: 29px;
+      }
+      .band > span {
+        text-align: right;
+      }
+      .axis {
+        background: #243349;
+        height: 14px;
+        position: relative;
+        border-radius: 2px;
+      }
+      .axis:before {
+        content: "";
+        position: absolute;
+        left: 50%;
+        height: 28px;
+        top: -7px;
+        width: 1px;
+        background: #a7bacd;
+        z-index: 1;
+      }
+      .segment {
+        position: absolute;
+        height: 100%;
+        border-radius: 3px;
+        background: #eaba6a;
+      }
+      .lower .segment {
+        background: #f38e87;
+      }
+      .higher .segment {
+        background: #67e2c1;
+      }
+      .retired .segment {
+        background: #73849d;
+      }
+      .retired,
+      .scale,
+      p,
+      footer {
+        color: #9baec5;
+      }
+      .scale,
+      p,
+      footer {
+        font-size: 12px;
+      }
+      p {
+        margin: 2px 0;
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        white-space: nowrap;
+      }
+      td,
+      th {
+        padding: 9px 12px 9px 0;
+        text-align: left;
+        border-bottom: 1px solid #29394e;
+      }
+      tr:last-child td {
+        border: none;
+      }
+      .tag {
+        padding: 4px 8px;
+        border-radius: 5px;
+        background: #28374c;
+        font-size: 10px;
+      }
+      .CHECKED {
+        color: #83f1d6;
+        background: #163d3b;
+      }
+      .HOLD {
+        color: #ffbf88;
+        background: #453327;
+      }
+      footer {
+        margin-top: 15px;
+      }
+      @media (max-width: 700px) {
+        main {
+          padding: 16px;
+        }
+        .stats {
+          grid-template-columns: 1fr 1fr;
+        }
+        .band {
+          grid-template-columns: 60px 1fr 98px;
+          font-size: 10px;
+          gap: 6px;
+        }
+        .stats div,
+        section {
+          padding: 12px;
+        }
+        nav {
+          gap: 6px;
+        }
+        button {
+          padding: 8px;
+        }
+        .scale {
+          font-size: 9px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="mast">
+        <b><em>∿</em> &nbsp;Quant Lab</b
+        ><small>Offline research &nbsp; / &nbsp; Fictional data</small>
+      </header>
+      <div class="title">
+        <h1>Disclosure replay</h1>
+        <nav aria-label="Receipt cutoff">
+          Cutoff
+          <!-- CONTROLS -->
+        </nav>
+      </div>
+      <div aria-live="polite"><!-- PANELS --></div>
+      <footer>
+        Select a cutoff to replay receipts. Checked means the arithmetic ran,
+        not that a forecast is reliable. No market data or trading signals.
+      </footer>
+    </main>
+    <script>
+      for (const b of document.querySelectorAll("button"))
+        b.onclick = () => {
+          for (const panel of document.querySelectorAll("article"))
+            panel.hidden = panel.id !== b.dataset.at;
+          for (const other of document.querySelectorAll("button"))
+            other.setAttribute("aria-pressed", String(other === b));
+        };
+    </script>
+  </body>
+</html>

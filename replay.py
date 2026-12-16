@@ -1,4 +1,4 @@
-"""Run the Rust tools on fixed fictional filings; demonstrate timing checks separately."""
+"""Run the interval tools on fixed fictional filings; demonstrate timing checks separately."""
 
 import json
 import subprocess

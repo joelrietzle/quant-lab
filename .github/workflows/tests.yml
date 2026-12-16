@@ -15,3 +15,6 @@ jobs:
       - run: cargo test --offline --locked
       - run: python3 -m unittest -v
       - run: python3 replay.py
+      - run: python3 research.py --at 36 --journal demo.sqlite
+      - run: python3 research.py --at 60 --journal demo.sqlite
+      - run: python3 research.py --html > report.html
